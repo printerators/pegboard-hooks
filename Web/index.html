@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pegboard Hook Generator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg:#f4efe6; --surface:#fffcf7; --surface-2:#faf5ec; --line:#e8e0d1; --line-strong:#d8ccb7;
+    --text:#2a2520; --mute:#6c6255; --faint:#766b5d;
+    --accent:#2f6f5e; --accent-hover:#285e50; --accent-soft:#e2eee8;
+    --danger:#b3402e;
+    --radius:14px; --shadow:0 1px 2px rgba(70,50,20,.05);
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; font:14px/1.45 var(--sans); background:var(--bg); color:var(--text); display:flex; flex-direction:column; -webkit-font-smoothing:antialiased; }
+  [hidden] { display:none !important; }
+
+  header { display:flex; align-items:center; gap:12px; padding:14px 24px 4px; }
+  header .logo { width:30px; height:30px; flex:none; }
+  header h1 { font:600 21px/1 var(--serif); margin:0; letter-spacing:-.01em; }
+  header .tag { color:var(--mute); font-size:13px; }
+  header .spacer { flex:1; }
+  footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px 20px; padding:0 24px 12px; color:var(--mute); font-size:12px; }
+  footer a { color:var(--mute); text-decoration:underline; text-decoration-color:var(--line-strong); text-underline-offset:3px; }
+  footer a:hover { color:var(--accent); text-decoration-color:var(--accent); }
+
+  /* ---- the menu that links the other generators (apps.js) ---- */
+  details.apps { position:relative; margin:0; border:0; padding:0; }
+  details.apps > summary { display:inline-flex; align-items:center; gap:6px; margin:0; font-size:14px; font-weight:550; color:var(--text); background:var(--surface); border:1px solid var(--line-strong); border-radius:9px; padding:7px 12px; cursor:pointer; list-style:none; }
+  details.apps > summary::-webkit-details-marker { display:none; }
+  details.apps > summary::before { display:none; }
+  details.apps > summary::after { content:"▾"; font-size:11px; color:var(--mute); }
+  details.apps > summary:hover { background:var(--surface-2); border-color:#c4b79f; }
+  details.apps > summary:focus-visible { outline:none; box-shadow:0 0 0 3px rgba(47,111,94,.25); }
+  details.apps[open] > summary { margin:0; }
+  details.apps ul { position:absolute; right:0; top:calc(100% + 6px); z-index:30; list-style:none; margin:0; padding:6px; width:300px; background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 32px rgba(70,50,20,.18); }
+  details.apps a { display:block; padding:8px 10px; border-radius:8px; color:var(--text); text-decoration:none; }
+  details.apps a:hover, details.apps a:focus-visible { background:var(--accent-soft); outline:none; }
+  details.apps a[aria-current] { background:var(--surface-2); }
+  details.apps a small { display:block; color:var(--mute); font-size:12px; margin-top:1px; }
+  details.apps a em { display:block; font-style:normal; font-size:11px; font-weight:600; color:var(--accent); margin-top:3px; }
+
+  main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 370px; gap:16px; padding:10px 24px 16px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+  h2 { font-size:11px; font-weight:650; text-transform:uppercase; letter-spacing:.09em; color:var(--faint); margin:0 0 10px; }
+
+  /* ---- preview ---- */
+  .stage { position:relative; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+  #pvWrap { position:relative; flex:1; min-height:0; background:radial-gradient(circle at 50% 35%, #fbf7ef 0%, #eee5d3 100%); }
+  #pv { width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
+  #pv:active { cursor:grabbing; }
+  #pvMsg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; color:var(--mute); padding:18px; font-size:13px; pointer-events:none; }
+  .status { padding:8px 14px; border-top:1px solid var(--line); color:var(--mute); font-size:12.5px; display:flex; gap:18px; align-items:baseline; font-variant-numeric:tabular-nums; }
+  #size { color:var(--text); font-weight:600; }
+  .status .spacer { flex:1; }
+
+  /* ---- shapes and settings ---- */
+  aside { min-height:0; display:flex; flex-direction:column; gap:12px; }
+  .shapes { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:12px; }
+  .shapes button { text-align:left; padding:8px 10px; }
+  .shapes button small { display:block; font-weight:400; color:var(--mute); font-size:11.5px; line-height:1.3; margin-top:2px; }
+  .shapes button[aria-pressed=true] { border-color:var(--accent); background:var(--accent-soft); box-shadow:0 0 0 1px var(--accent); }
+  .settings { flex:1; min-height:0; overflow:auto; padding:18px; }
+  .settings .row { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .settings .row h2 { margin:0; }
+  .param { margin:0 0 16px; }
+  .param .top { display:flex; align-items:baseline; gap:8px; margin-bottom:4px; }
+  .param label { flex:1; font-weight:550; }
+  .param .num { position:relative; width:86px; }
+  .param .num input { width:100%; padding:5px 26px 5px 8px; font:inherit; font-variant-numeric:tabular-nums; text-align:right; color:var(--text); background:var(--surface-2); border:1px solid var(--line-strong); border-radius:8px; outline:none; }
+  .param .num input:focus-visible { border-color:var(--accent); background:#fff; box-shadow:0 0 0 3px rgba(47,111,94,.18); }
+  .param .num .unit { position:absolute; right:8px; top:50%; transform:translateY(-50%); color:var(--faint); font-size:12px; pointer-events:none; }
+  .param input[type=range] { width:100%; accent-color:var(--accent); margin:2px 0 0; }
+  .param small { display:block; color:var(--mute); font-size:12px; margin-top:2px; }
+  .seg { display:flex; background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:3px; gap:2px; margin-top:2px; }
+  .seg button { flex:1; border:none; background:transparent; padding:6px 8px; border-radius:7px; color:var(--mute); font-size:13px; }
+  .seg button[aria-pressed=true] { background:#fff; color:var(--text); box-shadow:0 1px 2px rgba(70,50,20,.18), 0 0 0 1px var(--line-strong); }
+  .param select { width:100%; font:inherit; padding:6px 8px; border-radius:8px; border:1px solid var(--line-strong); background:var(--surface-2); }
+  .toggle { display:flex; align-items:center; gap:8px; font-weight:550; cursor:pointer; }
+  .toggle input { accent-color:var(--accent); width:16px; height:16px; margin:0; }
+
+  button { font:inherit; font-weight:550; color:var(--text); background:var(--surface); border:1px solid var(--line-strong); border-radius:9px; padding:7px 12px; cursor:pointer; transition:background .12s, border-color .12s; }
+  button:hover:not(:disabled) { background:var(--surface-2); border-color:#c4b79f; }
+  button:focus-visible { outline:none; box-shadow:0 0 0 3px rgba(47,111,94,.25); }
+  button:disabled { opacity:.45; cursor:default; }
+  button.small { padding:5px 10px; font-size:12.5px; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; padding:12px 16px; font-size:15px; width:100%; }
+  button.primary:hover:not(:disabled) { background:var(--accent-hover); border-color:var(--accent-hover); }
+  .tips { border-top:1px solid var(--line); padding-top:14px; margin-top:4px; }
+  .tips ul { margin:0; padding-left:18px; color:var(--mute); font-size:12.5px; }
+
+  #toast { position:fixed; bottom:26px; left:50%; transform:translateX(-50%); background:#2a2520; color:#fffcf7; padding:11px 18px; border-radius:11px; display:none; box-shadow:0 10px 30px rgba(0,0,0,.25); font-size:13.5px; max-width:80vw; z-index:20; }
+
+  /* ---- loading screen, until the generator is ready ---- */
+  #loading { position:fixed; inset:0; z-index:15; display:flex; align-items:center; justify-content:center; background:var(--bg); animation:loadIn .25s .15s both; transition:opacity .3s; }
+  #loading.done { opacity:0; pointer-events:none; }
+  #loading .box { width:min(340px, 86vw); text-align:center; }
+  #loading .logo { width:56px; height:56px; }
+  #loading h1 { font:600 26px/1.2 var(--serif); margin:12px 0 4px; letter-spacing:-.01em; }
+  #loading p { margin:0; color:var(--mute); }
+  #loading .bar { height:6px; margin:22px 0 10px; border-radius:3px; background:var(--line); overflow:hidden; }
+  #loadFill { height:100%; width:0; border-radius:3px; background:var(--accent); transition:width .2s; }
+  #loading .bar.busy #loadFill { width:35%; animation:loadSlide 1.2s ease-in-out infinite; }
+  #loadMsg { font-size:13px; font-variant-numeric:tabular-nums; }
+  @keyframes loadIn { from { opacity:0; } }
+  @keyframes loadSlide { from { transform:translateX(-100%); } to { transform:translateX(290%); } }
+  @media (prefers-reduced-motion:reduce) { #loading, #loadFill { animation:none !important; transition:none; } #loading .bar.busy #loadFill { width:100%; opacity:.4; } }
+
+  @media (max-width:900px) { body { height:auto; } main { grid-template-columns:1fr; } .stage { min-height:420px; } .settings { overflow:visible; } }
+</style>
+</head>
+<body>
+<div id="loading" role="status" aria-live="polite">
+  <div class="box">
+    <svg class="logo" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="2" width="26" height="26" rx="4" fill="#e3cfa9"/><g fill="#b98242"><circle cx="8" cy="8" r="1.6"/><circle cx="15" cy="8" r="1.6"/><circle cx="22" cy="8" r="1.6"/><circle cx="8" cy="15" r="1.6"/><circle cx="22" cy="15" r="1.6"/><circle cx="8" cy="22" r="1.6"/><circle cx="15" cy="22" r="1.6"/><circle cx="22" cy="22" r="1.6"/></g><path d="M15 13v6a3.5 3.5 0 007 0v-2" fill="none" stroke="#2f6f5e" stroke-width="2.6" stroke-linecap="round"/></svg>
+    <h1>Pegboard Hook Generator</h1>
+    <p>Getting the generator ready. It runs in your browser, so nothing is uploaded.</p>
+    <div class="bar busy"><div id="loadFill"></div></div>
+    <p id="loadMsg">Loading…</p>
+  </div>
+</div>
+<header>
+  <svg class="logo" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="2" width="26" height="26" rx="4" fill="#e3cfa9"/><g fill="#b98242"><circle cx="8" cy="8" r="1.6"/><circle cx="15" cy="8" r="1.6"/><circle cx="22" cy="8" r="1.6"/><circle cx="8" cy="15" r="1.6"/><circle cx="22" cy="15" r="1.6"/><circle cx="8" cy="22" r="1.6"/><circle cx="15" cy="22" r="1.6"/><circle cx="22" cy="22" r="1.6"/></g><path d="M15 13v6a3.5 3.5 0 007 0v-2" fill="none" stroke="#2f6f5e" stroke-width="2.6" stroke-linecap="round"/></svg>
+  <h1>Pegboard Hook Generator</h1>
+  <span class="tag">Hooks, tool holders and shelves for IKEA Skådis and pegboard. Everything stays in your browser.</span>
+  <span class="spacer"></span>
+  <nav id="apps" aria-label="Other generators"></nav>
+</header>
+<main>
+  <section class="stage card">
+    <div id="pvWrap"><canvas id="pv"></canvas><div id="pvMsg"></div></div>
+    <div class="status"><span id="size"></span><span class="spacer"></span><span>Drag to turn, scroll to zoom. The see-through panel is your board.</span></div>
+  </section>
+  <aside>
+    <section class="card shapes" id="shapes" aria-label="Shape"></section>
+    <section class="card settings">
+      <div class="row"><h2>Settings</h2><button id="reset" class="small" title="Put this shape's settings back to their defaults">Reset</button></div>
+      <div id="params"></div>
+      <div class="tips">
+      <h2>Printing</h2>
+      <ul>
+        <li>Print it standing up, as it is in the file, so the shelf or the hook's arm lies on the bed.</li>
+        <li>Skådis: turn on supports, on the build plate only, for the tabs at the back. Pegboard pegs need none.</li>
+        <li>PETG or PLA, 4 or more walls. Print the fit test first to check the clearance on your board.</li>
+        <li>Skådis: put the tab in at the top of the slot, push it through and let it drop. Pegboard: tilt it, put the top peg in, and swing it down.</li>
+      </ul>
+      </div>
+    </section>
+    <button class="primary" id="download" disabled>Loading generator…</button>
+  </aside>
+</main>
+<footer>
+  <span>The holders are written in Swift with <a href="https://cadova.org" target="_blank" rel="noopener">Cadova</a>, a library for 3D-printable models, and are built in your browser.</span>
+  <a href="https://github.com/streetturtle/pegboard-hook-generator" target="_blank" rel="noopener">Source code</a>
+  <a href="licenses.html">Open-source licenses</a>
+</footer>
+<div id="toast"></div>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three-0.170.0/build/three.module.min.js" } }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { ModelBuilder } from "./builder.js?v=__CADOVA_VERSION__";
+import { mountAppMenu } from "./apps.js?v=__CADOVA_VERSION__";
+
+const $ = id => document.getElementById(id);
+mountAppMenu($('apps'), 'pegboard-hook');
+const STORAGE_KEY = 'pegboard-hook-settings';
+const MODEL_VERSION = "__CADOVA_VERSION__";
+
+let tt;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => t.style.display = 'none', 2600); }
+const escapeHtml = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- loading ----------
+const loadBar = document.querySelector('#loading .bar');
+const showLoading = (text, fraction) => {
+  $('loadMsg').textContent = text;
+  loadBar.classList.toggle('busy', fraction === undefined);
+  $('loadFill').style.width = fraction === undefined ? '' : `${fraction * 100}%`;
+};
+const hideLoading = () => {
+  $('loading').classList.add('done');
+  setTimeout(() => { $('loading').hidden = true; }, 300);
+};
+const builder = new ModelBuilder(new URL('./?v=' + MODEL_VERSION, location.href).href, data => {
+  if (data.type === 'progress' && data.total) {
+    const fraction = Math.min(data.received / data.total, 1);
+    showLoading(`Downloading the generator… ${Math.round(fraction * 100)}%`, fraction);
+  } else if (data.type === 'compiling') showLoading('Preparing the generator…');
+});
+
+// ---------- shapes and settings ----------
+// Every model in the generator is one shape, and every shape's controls come from its own parameters, so a shape
+// added in Swift shows up here with its settings and nothing in the page has to change. Settings are kept by label,
+// which stays the same between builds. A setting declared once for every shape, such as Board, has the same key in
+// every model and is kept once; any other is kept for its own shape, so two shapes' "Thickness" stay apart.
+let models = [];
+let current = null;   // the shape shown
+let values = {};      // setting name (see nameOf) -> value
+let shared = new Set();
+const params = () => current.parameters;
+const nameOf = p => shared.has(p.key) ? p.label : `${current.name}/${p.label}`;
+const valueOf = p => values[nameOf(p)];
+const setting = label => { const p = params().find(q => q.label === label); return p && valueOf(p); };
+const SUPPORTED = ['number', 'integer', 'choice', 'boolean'];
+
+const clamp = (p, v) => Math.min(p.maximum ?? Infinity, Math.max(p.minimum ?? -Infinity, v));
+const snapTo = (p, v) => p.step && p.minimum !== undefined ? +(Math.round((v - p.minimum) / p.step) * p.step + p.minimum).toFixed(6) : v;
+// A saved value, if it suits the parameter, otherwise its default
+function sanitize(p, v) {
+  switch (p.type) {
+    case 'choice': return p.options.some(o => o.value === v) ? v : p.default;
+    case 'boolean': return typeof v === 'boolean' ? v : p.default;
+    case 'integer': return typeof v === 'number' && Number.isFinite(v) ? Math.round(clamp(p, v)) : p.default;
+    default: return typeof v === 'number' && Number.isFinite(v) ? snapTo(p, clamp(p, v)) : p.default;
+  }
+}
+
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {}; } catch {}
+if (typeof saved !== 'object' || Array.isArray(saved)) saved = {};
+let saveTimer = null;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({shape: current.name, values})); } catch {} }, 300);
+}
+
+const titleOf = m => m.title || m.name.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
+function renderShapes() {
+  $('shapes').innerHTML = models.map(m => `<button data-shape="${escapeHtml(m.name)}" aria-pressed="${m === current}">${escapeHtml(titleOf(m))}${m.description ? `<small>${escapeHtml(m.description)}</small>` : ''}</button>`).join('');
+}
+$('shapes').addEventListener('click', e => {
+  const button = e.target.closest('button[data-shape]');
+  const next = button && models.find(m => m.name === button.dataset.shape);
+  if (!next || next === current) return;
+  select(next);
+  save();
+});
+function select(model) {
+  current = model;
+  for (const p of params()) values[nameOf(p)] = sanitize(p, values[nameOf(p)] ?? saved.values?.[nameOf(p)]);
+  renderShapes();
+  renderParams();
+  schedulePreview(true);
+}
+
+function control(p, i) {
+  const v = valueOf(p);
+  switch (p.type) {
+    case 'choice':
+      if (p.options.length <= 4) return `<div class="seg" role="group" aria-label="${escapeHtml(p.label)}">` +
+        p.options.map(o => `<button type="button" data-i="${i}" data-value="${escapeHtml(o.value)}" aria-pressed="${o.value === v}">${escapeHtml(o.label)}</button>`).join('') + '</div>';
+      return `<select id="s${i}" data-i="${i}">` + p.options.map(o => `<option value="${escapeHtml(o.value)}"${o.value === v ? ' selected' : ''}>${escapeHtml(o.label)}</option>`).join('') + '</select>';
+    case 'boolean':
+      return '';
+    default: {
+      const step = p.step ?? (p.type === 'integer' ? 1 : 'any');
+      return `<input type="range" id="p${i}" data-i="${i}" min="${p.minimum}" max="${p.maximum}" step="${step}" value="${v}" aria-label="${escapeHtml(p.label)}">`;
+    }
+  }
+}
+function header(p, i) {
+  const v = valueOf(p);
+  if (p.type === 'boolean') return `<label class="toggle"><input type="checkbox" id="b${i}" data-i="${i}"${v ? ' checked' : ''}>${escapeHtml(p.label)}</label>`;
+  if (p.type === 'choice') return `<div class="top"><label>${escapeHtml(p.label)}</label></div>`;
+  const step = p.step ?? (p.type === 'integer' ? 1 : 'any');
+  return `<div class="top"><label for="p${i}">${escapeHtml(p.label)}</label>
+    <span class="num"><input type="number" id="n${i}" data-i="${i}" min="${p.minimum}" max="${p.maximum}" step="${step}" value="${v}" aria-label="${escapeHtml(p.label)}"><span class="unit">${escapeHtml(p.unit ?? '')}</span></span></div>`;
+}
+function renderParams() {
+  $('params').innerHTML = params().map((p, i) => SUPPORTED.includes(p.type)
+    ? `<div class="param" data-label="${escapeHtml(p.label)}">${header(p, i)}${control(p, i)}${p.description ? `<small>${escapeHtml(p.description)}</small>` : ''}</div>`
+    : '').join('');
+}
+function set(p, v) {
+  values[nameOf(p)] = v;
+  save();
+  schedulePreview();
+}
+$('params').addEventListener('input', e => {
+  const el = e.target, p = params()[+el.dataset.i];
+  if (!p) return;
+  if (el.type === 'range') { $('n' + el.dataset.i).value = el.value; set(p, +el.value); }
+  else if (el.type === 'checkbox') set(p, el.checked);
+  else if (el.tagName === 'SELECT') set(p, el.value);
+});
+$('params').addEventListener('change', e => {
+  const el = e.target, p = params()[+el.dataset.i];
+  if (!p || el.type !== 'number') return;
+  const v = parseFloat(el.value);
+  if (!Number.isFinite(v)) { el.value = valueOf(p); return; }
+  const fixed = sanitize(p, v);
+  el.value = $('p' + el.dataset.i).value = fixed;
+  set(p, fixed);
+});
+$('params').addEventListener('click', e => {
+  const button = e.target.closest('.seg button[data-value]');
+  const p = button && params()[+button.dataset.i];
+  if (!p) return;
+  for (const b of button.parentElement.children) b.setAttribute('aria-pressed', b === button);
+  set(p, button.dataset.value);
+});
+$('reset').onclick = () => {
+  for (const p of params()) values[nameOf(p)] = p.default;
+  renderParams(); save(); schedulePreview();
+};
+
+// The model's parameter keys, from the labels the page keeps
+const byKey = () => Object.fromEntries(params().map(p => [p.key, valueOf(p)]));
+
+// ---------- 3D preview ----------
+const pvWrap = $('pvWrap'), pvCanvas = $('pv'), pvMsg = $('pvMsg');
+// Seen from the front of the board, a little from the side and above
+const pvView = {theta: -Math.PI / 2 + 0.8, phi: 1.2, radius: 250};
+const pvTarget = new THREE.Vector3();
+let pvRenderer = null, pvScene = null, pvCamera = null, pvObject = null;
+const pvMessage = text => { pvMsg.textContent = text; pvMsg.style.display = text ? 'flex' : 'none'; };
+
+function pvInit() {
+  if (pvRenderer) return true;
+  try {
+    pvRenderer = new THREE.WebGLRenderer({canvas: pvCanvas, antialias: true, alpha: true});
+  } catch (e) { pvMessage('The 3D preview needs WebGL, which is not available. You can still download the STL.'); return false; }
+  pvRenderer.setPixelRatio(window.devicePixelRatio || 1);
+  pvScene = new THREE.Scene();
+  pvCamera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
+  pvCamera.up.set(0, 0, 1);
+  pvScene.add(new THREE.HemisphereLight(0xffffff, 0x556070, 1.6));
+  const light = new THREE.DirectionalLight(0xffffff, 2.4);
+  light.position.set(1, -2, 3);
+  pvScene.add(light);
+  new ResizeObserver(pvDraw).observe(pvWrap);
+  let drag = null;
+  pvCanvas.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY}; pvCanvas.setPointerCapture(e.pointerId); });
+  pvCanvas.addEventListener('pointerup', () => { drag = null; });
+  pvCanvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    pvView.theta -= (e.clientX - drag.x) * 0.01;
+    pvView.phi = Math.min(Math.PI - 0.1, Math.max(0.1, pvView.phi - (e.clientY - drag.y) * 0.01));
+    drag = {x: e.clientX, y: e.clientY};
+    pvDraw();
+  });
+  pvCanvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    pvView.radius = Math.min(3000, Math.max(30, pvView.radius * Math.exp(e.deltaY * 0.001)));
+    pvDraw();
+  }, {passive: false});
+  return true;
+}
+
+function pvDraw() {
+  if (!pvRenderer) return;
+  const w = pvWrap.clientWidth, h = pvWrap.clientHeight;
+  if (!w || !h) return;
+  pvRenderer.setSize(w, h, false);
+  pvCamera.aspect = w / h;
+  pvCamera.updateProjectionMatrix();
+  const {theta, phi, radius} = pvView;
+  pvCamera.position.set(
+    pvTarget.x + radius * Math.sin(phi) * Math.cos(theta),
+    pvTarget.y + radius * Math.sin(phi) * Math.sin(theta),
+    pvTarget.z + radius * Math.cos(phi));
+  pvCamera.lookAt(pvTarget);
+  pvRenderer.render(pvScene, pvCamera);
+}
+
+// Binary STL to a geometry with flat shading
+function parseStl(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const count = view.getUint32(80, true), positions = new Float32Array(count * 9);
+  for (let i = 0; i < count; i++)
+    for (let k = 0; k < 9; k++) positions[i * 9 + k] = view.getFloat32(84 + i * 50 + 12 + k * 4, true);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+// Where the board's holes are, around a holder that hangs on it. This repeats a few numbers from Board.swift and
+// Mount.swift, only to draw the board: the holder itself comes from the model. The board is drawn in the coordinates
+// the holders are drawn in, as they hang: the board's front is at x = 0, y is up, z runs along the board from 0 to the
+// holder's width, and the top tab's bar underside (Skådis) or the top peg's centre (pegboard) is at y = 0.
+function boardLayout(board, clearance, width) {
+  const skadis = board === 'skadis';
+  const hole = board === 'pegboardEighth' ? 4.7625 : 6.35;
+  const tab = skadis ? 5 - clearance : hole - clearance, pitch = skadis ? 40 : 25.4;
+  // The tabs are in every column the plate covers, centred on it (Mount.columns)
+  const count = Math.floor((Math.max(width, tab) - tab) / pitch + 1e-9) + 1;
+  const column = width / 2 - (count - 1) * pitch / 2;
+  if (skadis) return {thickness: 5, pitch, stagger: 20, slot: {w: 5, h: 15}, column, row: -(2.5 - Math.sqrt(2.5 * 2.5 - tab * tab / 4))};
+  // The rod is the hole less the clearance, resting on its bottom
+  return {thickness: board === 'pegboardEighth' ? 3.175 : 6.35, pitch, stagger: 0, hole, column, row: clearance / 2};
+}
+
+function makeBoard(box) {
+  const board = boardLayout(setting('Board'), setting('Clearance') ?? 0.4, box.max.z - box.min.z);
+  const group = new THREE.Group();
+  // Some board around the holder: from the plate's ends and a hole beyond
+  const z0 = box.min.z - board.pitch, z1 = box.max.z + board.pitch, y0 = box.min.y - board.pitch / 2, y1 = box.max.y + board.pitch / 2;
+  const slab = new THREE.BoxGeometry(board.thickness, y1 - y0, z1 - z0);
+  const mesh = new THREE.Mesh(slab, new THREE.MeshStandardMaterial({color: 0xc9965b, transparent: true, opacity: .2, roughness: .8, depthWrite: false}));
+  mesh.position.set(-board.thickness / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  group.add(mesh);
+  group.add(new THREE.LineSegments(new THREE.EdgesGeometry(slab), new THREE.LineBasicMaterial({color: 0x8a6a3e, transparent: true, opacity: .5})).translateX(-board.thickness / 2).translateY((y0 + y1) / 2).translateZ((z0 + z1) / 2));
+  // The holes, outlined on the front
+  const outline = (cy, cz) => {
+    // A slot is two half circles, the top one and then the bottom one; `cy` is the slot's bottom or the hole's centre
+    const points = [];
+    if (board.slot) {
+      const r = board.slot.w / 2;
+      for (let k = 0; k <= 32; k++) {
+        const a = Math.PI * k / 32;
+        points.push(new THREE.Vector3(0.05, cy + board.slot.h - r + r * Math.sin(a), cz + r * Math.cos(a)));
+      }
+      for (let k = 0; k <= 32; k++) {
+        const a = Math.PI + Math.PI * k / 32;
+        points.push(new THREE.Vector3(0.05, cy + r + r * Math.sin(a), cz + r * Math.cos(a)));
+      }
+    } else {
+      for (let k = 0; k <= 32; k++) {
+        const a = 2 * Math.PI * k / 32;
+        points.push(new THREE.Vector3(0.05, cy + board.hole / 2 * Math.sin(a), cz + board.hole / 2 * Math.cos(a)));
+      }
+    }
+    return new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({color: 0x6b4f2a}));
+  };
+  // Holes in the holder's column, and in the neighbouring columns, which Skådis staggers by half a pitch
+  const step = board.stagger ? board.stagger : board.pitch;
+  for (let i = Math.floor((z0 - board.column) / step); board.column + i * step <= z1; i++) {
+    const cz = board.column + i * step, shift = board.stagger && i % 2 ? board.stagger : 0;
+    const half = board.slot ? board.slot.w / 2 : board.hole / 2;
+    if (cz - half < z0 || cz + half > z1) continue;
+    for (let j = Math.floor((y0 - board.row - shift) / board.pitch); board.row + shift + j * board.pitch <= y1; j++) {
+      const cy = board.row + shift + j * board.pitch;
+      const fits = board.slot ? cy >= y0 && cy + board.slot.h <= y1 : cy - board.hole / 2 >= y0 && cy + board.hole / 2 <= y1;
+      if (fits) group.add(outline(cy, cz));
+    }
+  }
+  return group;
+}
+
+// The file has the holder standing up, as it prints and as it hangs, with z up. The board is drawn in the holders'
+// own coordinates (y up, z along the board) and stood up the same way the model does it (standingUp in Mount.swift).
+function showModel(bytes, frame) {
+  if (!pvInit()) return;
+  if (pvObject) { pvScene.remove(pvObject); pvObject.traverse(c => { c.geometry?.dispose(); c.material?.dispose(); }); }
+  const geometry = parseStl(bytes);
+  geometry.computeBoundingBox();
+  const holder = new THREE.Group();
+  holder.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({color: 0x2f6f5e, roughness: .55})));
+  holder.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 30),
+    new THREE.LineBasicMaterial({color: 0x000000, transparent: true, opacity: .35})));
+  // The holder's box in the coordinates it was drawn in: its z up was y, and along the board it runs to y = -width
+  const b = geometry.boundingBox;
+  const board = makeBoard({min: {y: b.min.z, z: -b.max.y}, max: {y: b.max.z, z: -b.min.y}});
+  board.rotation.x = Math.PI / 2;
+  pvObject = new THREE.Group();
+  pvObject.add(holder, board);
+  pvScene.add(pvObject);
+  pvObject.updateMatrixWorld(true);   // so the holder's box is measured standing up, as it is shown
+
+  const box = new THREE.Box3().setFromObject(holder), size = box.getSize(new THREE.Vector3());
+  box.getCenter(pvTarget);
+  if (frame) pvView.radius = Math.max(size.x, size.y, size.z) * 2.6;
+  const s = geometry.boundingBox.getSize(new THREE.Vector3());
+  $('size').textContent = `${Math.round(s.y)} wide × ${Math.round(s.z)} tall × ${Math.round(s.x)} deep, mm`;
+  pvMessage('');
+  pvDraw();
+}
+
+// ---------- building ----------
+// The worker handles one request at a time, so builds wait in line and only the newest one is shown
+let chain = Promise.resolve();
+const enqueue = task => { const run = chain.then(task); chain = run.catch(() => {}); return run; };
+const stlCache = new Map();
+function buildStl(name, settings) {
+  const cacheKey = name + JSON.stringify(settings);
+  if (stlCache.has(cacheKey)) return Promise.resolve(stlCache.get(cacheKey));
+  return enqueue(async () => {
+    const result = await builder.export(name, settings);
+    if (!result.data) throw new Error(`Could not build the ${titleOf(current).toLowerCase()}`);
+    if (stlCache.size > 30) stlCache.clear();
+    stlCache.set(cacheKey, result.data);
+    return result.data;
+  });
+}
+
+let pvTimer = null, pvSequence = 0, shown = false, reframe = true;
+function schedulePreview(newShape = false) {
+  reframe ||= newShape;
+  clearTimeout(pvTimer);
+  pvTimer = setTimeout(async () => {
+    const sequence = ++pvSequence, name = current.name;
+    if (!shown) pvMessage('Building preview…');
+    try {
+      const bytes = await buildStl(name, byKey());
+      if (sequence === pvSequence) { showModel(bytes, reframe); shown = true; reframe = false; }
+    } catch (e) {
+      if (sequence === pvSequence) pvMessage(e.message);
+    }
+  }, 150);
+}
+
+function saveFile(name, data, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], {type}));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+$('download').onclick = async () => {
+  try {
+    saveFile(`pegboard-${current.name}.stl`, await buildStl(current.name, byKey()), 'model/stl');
+  } catch (e) { toast('Could not build it: ' + e.message); }
+};
+
+builder.load().then(({catalog}) => {
+  models = catalog.models.filter(m => m.parameters?.length);
+  if (!models.length) throw new Error('the generator has no shapes');
+  const uses = {};
+  for (const m of models) for (const p of m.parameters) uses[p.key] = (uses[p.key] ?? 0) + 1;
+  shared = new Set(Object.keys(uses).filter(k => uses[k] > 1));
+  select(models.find(m => m.name === saved.shape) ?? models[0]);
+  $('download').disabled = false; $('download').textContent = 'Download STL';
+  hideLoading();
+}).catch(e => {
+  hideLoading();
+  $('download').textContent = 'Generator failed to load';
+  pvMessage('Could not load the generator: ' + e.message);
+});
+</script>
+</body>
+</html>

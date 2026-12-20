@@ -1,5 +1,5 @@
 {
-  "name": "pegboard-hook-generator",
+  "name": "pegboard-hooks",
   "private": true,
   "type": "module",
   "description": "Make 3D-printable hooks, tool holders and shelves for IKEA Skådis and pegboards, in the browser.",

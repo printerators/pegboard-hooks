@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Pegboard Hook Generator</title>
+<title>Pegboard Hooks · Printerators</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"%3E%3Crect x="2" y="2" width="26" height="26" rx="4" fill="%23e3cfa9"/%3E%3Cg fill="%23b98242"%3E%3Ccircle cx="8" cy="8" r="1.6"/%3E%3Ccircle cx="15" cy="8" r="1.6"/%3E%3Ccircle cx="22" cy="8" r="1.6"/%3E%3Ccircle cx="8" cy="15" r="1.6"/%3E%3Ccircle cx="22" cy="15" r="1.6"/%3E%3Ccircle cx="8" cy="22" r="1.6"/%3E%3Ccircle cx="15" cy="22" r="1.6"/%3E%3Ccircle cx="22" cy="22" r="1.6"/%3E%3C/g%3E%3Cpath d="M15 13v6a3.5 3.5 0 007 0v-2" fill="none" stroke="%232f6f5e" stroke-width="2.6" stroke-linecap="round"/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root {
@@ -43,6 +44,7 @@
   details.apps a[aria-current] { background:var(--surface-2); }
   details.apps a small { display:block; color:var(--mute); font-size:12px; margin-top:1px; }
   details.apps a em { display:block; font-style:normal; font-size:11px; font-weight:600; color:var(--accent); margin-top:3px; }
+  details.apps a.home { margin-top:4px; border-top:1px solid var(--line); border-radius:0 0 8px 8px; padding-top:10px; font-weight:600; color:var(--accent); }
 
   main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 370px; gap:16px; padding:10px 24px 16px; }
   .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
@@ -83,12 +85,13 @@
   .toggle { display:flex; align-items:center; gap:8px; font-weight:550; cursor:pointer; }
   .toggle input { accent-color:var(--accent); width:16px; height:16px; margin:0; }
 
-  button { font:inherit; font-weight:550; color:var(--text); background:var(--surface); border:1px solid var(--line-strong); border-radius:9px; padding:7px 12px; cursor:pointer; transition:background .12s, border-color .12s; }
+  button { font:inherit; font-weight:550; color:var(--text); background:var(--surface); border:1px solid var(--line-strong); border-radius:9px; padding:7px 12px; cursor:pointer; transition:background .12s, border-color .12s, box-shadow .12s, transform .05s; }
   button:hover:not(:disabled) { background:var(--surface-2); border-color:#c4b79f; }
   button:focus-visible { outline:none; box-shadow:0 0 0 3px rgba(47,111,94,.25); }
   button:disabled { opacity:.45; cursor:default; }
   button.small { padding:5px 10px; font-size:12.5px; }
-  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; padding:12px 16px; font-size:15px; width:100%; }
+  button:active:not(:disabled) { transform:translateY(1px); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; padding:12px 16px; font-size:15px; width:100%; box-shadow:0 1px 2px rgba(47,111,94,.35), 0 6px 16px rgba(47,111,94,.22); }
   button.primary:hover:not(:disabled) { background:var(--accent-hover); border-color:var(--accent-hover); }
   .tips { border-top:1px solid var(--line); padding-top:14px; margin-top:4px; }
   .tips ul { margin:0; padding-left:18px; color:var(--mute); font-size:12.5px; }
@@ -117,7 +120,7 @@
 <div id="loading" role="status" aria-live="polite">
   <div class="box">
     <svg class="logo" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="2" width="26" height="26" rx="4" fill="#e3cfa9"/><g fill="#b98242"><circle cx="8" cy="8" r="1.6"/><circle cx="15" cy="8" r="1.6"/><circle cx="22" cy="8" r="1.6"/><circle cx="8" cy="15" r="1.6"/><circle cx="22" cy="15" r="1.6"/><circle cx="8" cy="22" r="1.6"/><circle cx="15" cy="22" r="1.6"/><circle cx="22" cy="22" r="1.6"/></g><path d="M15 13v6a3.5 3.5 0 007 0v-2" fill="none" stroke="#2f6f5e" stroke-width="2.6" stroke-linecap="round"/></svg>
-    <h1>Pegboard Hook Generator</h1>
+    <h1>Pegboard Hooks</h1>
     <p>Getting the generator ready. It runs in your browser, so nothing is uploaded.</p>
     <div class="bar busy"><div id="loadFill"></div></div>
     <p id="loadMsg">Loading…</p>
@@ -125,7 +128,7 @@
 </div>
 <header>
   <svg class="logo" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="2" width="26" height="26" rx="4" fill="#e3cfa9"/><g fill="#b98242"><circle cx="8" cy="8" r="1.6"/><circle cx="15" cy="8" r="1.6"/><circle cx="22" cy="8" r="1.6"/><circle cx="8" cy="15" r="1.6"/><circle cx="22" cy="15" r="1.6"/><circle cx="8" cy="22" r="1.6"/><circle cx="15" cy="22" r="1.6"/><circle cx="22" cy="22" r="1.6"/></g><path d="M15 13v6a3.5 3.5 0 007 0v-2" fill="none" stroke="#2f6f5e" stroke-width="2.6" stroke-linecap="round"/></svg>
-  <h1>Pegboard Hook Generator</h1>
+  <h1>Pegboard Hooks</h1>
   <span class="tag">Hooks, tool holders and shelves for IKEA Skådis and pegboard. Everything stays in your browser.</span>
   <span class="spacer"></span>
   <nav id="apps" aria-label="Other generators"></nav>
@@ -154,7 +157,7 @@
   </aside>
 </main>
 <footer>
-  <span>The holders are written in Swift with <a href="https://cadova.org" target="_blank" rel="noopener">Cadova</a>, a library for 3D-printable models, and are built in your browser.</span>
+  <span>Part of <a href="https://printerators.github.io/">Printerators</a>. Written in Swift with <a href="https://cadova.org" target="_blank" rel="noopener">Cadova</a> and built in your browser.</span>
   <a href="https://github.com/printerators/pegboard-hooks" target="_blank" rel="noopener">Source code</a>
   <a href="licenses.html">Open-source licenses</a>
 </footer>
@@ -169,7 +172,7 @@ import { ModelBuilder } from "./builder.js?v=__CADOVA_VERSION__";
 import { mountAppMenu } from "./apps.js?v=__CADOVA_VERSION__";
 
 const $ = id => document.getElementById(id);
-mountAppMenu($('apps'), 'pegboard-hook');
+mountAppMenu($('apps'), 'pegboard-hooks');
 const STORAGE_KEY = 'pegboard-hook-settings';
 const MODEL_VERSION = "__CADOVA_VERSION__";
 

@@ -1,4 +1,4 @@
-# Pegboard hook generator
+# Pegboard Hooks
 
 Make 3D-printable hooks, tool holders and shelves for IKEA Skådis and pegboard. Choose a shape and a board, set the
 sizes with sliders, watch the 3D preview, and download the STL. Everything runs in the browser: the holders are written

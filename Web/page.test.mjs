@@ -52,8 +52,8 @@ test('the page, in a simulated browser', { skip: built ? false : 'build the site
       return star ? `const ${star[1]} = __m[${JSON.stringify(name)}];` : `const ${what} = __m[${JSON.stringify(name)}];`;
     }) + '\nreturn { value: label => valueOf(params().find(p => p.label === label)), current: () => current.name };';
 
-    const open = async storage => {
-      const w = new JSDOM(markup, { pretendToBeVisual: true, url: base }).window;
+    const open = async (storage, hash = '') => {
+      const w = new JSDOM(markup, { pretendToBeVisual: true, url: base + hash }).window;
       w.ResizeObserver = class { observe() {} };
       w.HTMLCanvasElement.prototype.getContext = () => null;
       if (storage !== undefined) w.localStorage.setItem('pegboard-hook-settings', storage);
@@ -158,6 +158,33 @@ test('the page, in a simulated browser', { skip: built ? false : 'build the site
     const broken = await open('{not json');
     assert.equal(broken.api.current(), 'hook', 'unreadable storage is ignored');
 
+    // --- Share copies a link with the shape and its settings; the link opens them, and saves nothing until something
+    //     changes ---
+    let copied = '';
+    w.prompt = (message, text) => { copied = text; };
+    await d.getElementById('share').onclick();
+    const shared = new URLSearchParams(new URL(copied).hash.slice(1));
+    assert.equal(shared.get('shape'), 'hook');
+    assert.equal(shared.get(param('hook', 'Board').key), 'pegboardQuarter');
+    assert.equal(shared.get(param('hook', 'Hooks').key), '3');
+    assert.equal(shared.get(param('shelf', 'Sides').key), null, 'only the settings of the shape shown');
+    const k = (shape, label) => param(shape, label).key;
+    const hash = `#shape=shelf&${k('shelf', 'Board')}=skadis&${k('shelf', 'Sides')}=false&${k('shelf', 'Thickness')}=thick`;
+    const mine = JSON.stringify({ shape: 'hook', values: { Board: 'pegboardEighth', 'hook/Hooks': 2 } });
+    const linked = await open(mine, hash);
+    assert.equal(linked.api.current(), 'shelf', 'the link opens its shape');
+    assert.equal(linked.api.value('Board'), 'skadis', 'with its settings');
+    assert.equal(linked.api.value('Sides'), false, 'a switch too');
+    assert.equal(linked.api.value('Thickness'), param('shelf', 'Thickness').default, 'and one that is not a number is the default');
+    await sleep(400);
+    assert.equal(linked.w.localStorage.getItem('pegboard-hook-settings'), mine, 'the visitor\'s own settings are kept');
+    assert.equal(linked.w.location.hash, hash, 'and the link stays in the address bar');
+    click(linked.d.querySelector('#shapes button[data-shape="hook"]'));
+    assert.equal(linked.w.location.hash, '', 'a change takes the link out of the address bar');
+    assert.equal(linked.api.value('Hooks'), 2, 'and the other shapes have the visitor\'s settings');
+    const odd = await open(undefined, '#shape=nope&board=skadis');
+    assert.equal(odd.api.current(), 'hook', 'a link to an unknown shape opens the first');
+
     // --- reset puts the shape's settings back ---
     click(d.getElementById('reset'));
     for (const p of model('hook').parameters) assert.deepEqual(api.value(p.label), p.default, `${p.label} is reset`);
@@ -165,7 +192,7 @@ test('the page, in a simulated browser', { skip: built ? false : 'build the site
     // --- no WebGL here, so the preview says so, and the page threw nothing ---
     await sleep(300);
     assert.match(d.getElementById('pvMsg').textContent, /WebGL/);
-    assert.deepEqual([...errors, ...again.errors, ...hostile.errors, ...broken.errors], []);
+    assert.deepEqual([...errors, ...again.errors, ...hostile.errors, ...broken.errors, ...linked.errors, ...odd.errors], []);
   } finally {
     server.close();
   }

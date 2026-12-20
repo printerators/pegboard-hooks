@@ -25,6 +25,7 @@
   header h1 { font:600 21px/1 var(--serif); margin:0; letter-spacing:-.01em; }
   header .tag { color:var(--mute); font-size:13px; }
   header .spacer { flex:1; }
+  header #share { margin-left:2px; }
   footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px 20px; padding:0 24px 12px; color:var(--mute); font-size:12px; }
   footer a { color:var(--mute); text-decoration:underline; text-decoration-color:var(--line-strong); text-underline-offset:3px; }
   footer a:hover { color:var(--accent); text-decoration-color:var(--accent); }
@@ -132,6 +133,7 @@
   <span class="tag">Hooks, tool holders and shelves for IKEA Skådis and pegboard. Everything stays in your browser.</span>
   <span class="spacer"></span>
   <nav id="apps" aria-label="Other generators"></nav>
+  <button id="share" disabled title="Copy a link with these settings">Share</button>
 </header>
 <main>
   <section class="stage card">
@@ -230,9 +232,45 @@ try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {}; } catch {}
 if (typeof saved !== 'object' || Array.isArray(saved)) saved = {};
 let saveTimer = null;
 function save() {
+  touched();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({shape: current.name, values})); } catch {} }, 300);
 }
+
+// Share puts the shape and its settings in the link, by the model's parameter keys: #shape=hook&board=skadis&reach=40.
+// Opened from such a link, the page shows that shape with those settings, the ones the link leaves out at their
+// defaults, and doesn't save them over the visitor's own until they change something. The link stays in the address
+// bar until then, so a reload shows the same holder.
+let link = new URLSearchParams(location.hash.slice(1));
+let fromLink = false;
+function touched() {
+  if (!fromLink) return;
+  fromLink = false;
+  link = new URLSearchParams();
+  window.history.replaceState(null, '', location.pathname + location.search);
+}
+// A setting as the link carries it, turned back into the parameter's type; sanitize checks it after
+function fromText(p, text) {
+  if (text === null) return undefined;
+  if (p.type === 'boolean') return text === 'true' ? true : text === 'false' ? false : text;
+  if (p.type === 'choice') return text;
+  return parseFloat(text);
+}
+
+// Copies text, or shows it to copy by hand where the clipboard is not allowed
+async function copyText(text, message) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(message);
+  } catch (e) {
+    window.prompt('Copy this:', text);
+  }
+}
+$('share').onclick = () => {
+  const url = new URL(location.href);
+  url.hash = new URLSearchParams([['shape', current.name], ...params().map(p => [p.key, String(valueOf(p))])]).toString();
+  return copyText(url.href, 'Link copied');
+};
 
 const titleOf = m => m.title || m.name.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
 function renderShapes() {
@@ -242,12 +280,13 @@ $('shapes').addEventListener('click', e => {
   const button = e.target.closest('button[data-shape]');
   const next = button && models.find(m => m.name === button.dataset.shape);
   if (!next || next === current) return;
+  touched();
   select(next);
   save();
 });
 function select(model) {
   current = model;
-  for (const p of params()) values[nameOf(p)] = sanitize(p, values[nameOf(p)] ?? saved.values?.[nameOf(p)]);
+  for (const p of params()) values[nameOf(p)] = sanitize(p, fromLink ? fromText(p, link.get(p.key)) : values[nameOf(p)] ?? saved.values?.[nameOf(p)]);
   renderShapes();
   renderParams();
   schedulePreview(true);
@@ -529,8 +568,11 @@ builder.load().then(({catalog}) => {
   const uses = {};
   for (const m of models) for (const p of m.parameters) uses[p.key] = (uses[p.key] ?? 0) + 1;
   shared = new Set(Object.keys(uses).filter(k => uses[k] > 1));
-  select(models.find(m => m.name === saved.shape) ?? models[0]);
+  const linked = models.find(m => m.name === link.get('shape'));
+  fromLink = Boolean(linked);
+  select(linked ?? models.find(m => m.name === saved.shape) ?? models[0]);
   $('download').disabled = false; $('download').textContent = 'Download STL';
+  $('share').disabled = false;
   hideLoading();
 }).catch(e => {
   hideLoading();

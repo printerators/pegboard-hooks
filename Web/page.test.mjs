@@ -86,6 +86,8 @@ test('the page, in a simulated browser', { skip: built ? false : 'build the site
     assert.match(shapeButton('hook').textContent, /^Hook/);
     assert.ok(d.getElementById('loading').classList.contains('done'), 'the loading screen goes away');
     assert.equal(d.querySelector('#apps a[aria-current="page"]')?.href, 'https://printerators.github.io/pegboard-hooks/', 'the Generators menu marks this app');
+    assert.equal(d.querySelector('#apps a.home')?.href, 'https://printerators.github.io/', 'the header reads Printerators /');
+    assert.equal(d.querySelector('#apps summary')?.textContent, 'Pegboard Hooks', 'Pegboard Hooks');
 
     // --- controls for every setting of the shape: buttons for the board, sliders for numbers and counts ---
     assert.equal(d.querySelectorAll('#params .param').length, model('hook').parameters.length);
